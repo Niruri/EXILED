@@ -11,6 +11,8 @@
 
 namespace Exiled.API.Enums
 {
+    using System;
+
     using Features;
 
     /// <summary>
@@ -45,7 +47,11 @@ namespace Exiled.API.Enums
         Hcz049ContChamber,
         Hcz049ElevTop,
         Hcz049Hallway,
-        Hcz049TopFloor,
+        Hcz049ElevBottom,
+
+        [Obsolete("Use Hcz049ElevBottom instead.")]
+        Hcz049TopFloor = Hcz049ElevBottom,
+
         Hcz049Outside,
         Hcz079Airlock,
         Hcz079ContChamber,
