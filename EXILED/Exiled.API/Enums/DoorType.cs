@@ -184,24 +184,14 @@ namespace Exiled.API.Enums
         LightContainmentDoor,
 
         /// <summary>
-        /// Represents the NUKE_SURFACE door.
-        /// </summary>
-        NukeSurface,
-
-        /// <summary>
         /// Represents any of the Class-D cell doors.
         /// </summary>
-        PrisonDoor,
-
-        /// <summary>
-        /// Represents the SURFACE_GATE door.
-        /// </summary>
-        SurfaceGate,
+        PrisonDoor = 34,
 
         /// <summary>
         /// Represents the 330 door.
         /// </summary>
-        Scp330,
+        Scp330 = 36,
 
         /// <summary>
         /// Represents the 330_CHAMBER door.
@@ -334,14 +324,9 @@ namespace Exiled.API.Enums
         Checkpoint,
 
         /// <summary>
-        /// Represents the door in the <see cref="RoomType.EzGateA"/> Armory.
-        /// </summary>
-        GateAArmory,
-
-        /// <summary>
         /// Represents the door in <see cref="RoomType.HczLoadingBay"/>.
         /// </summary>
-        HczLoadingBay,
+        HczLoadingBay = 64,
 
         /// <summary>
         /// Represents a spawnable unsecured gate.

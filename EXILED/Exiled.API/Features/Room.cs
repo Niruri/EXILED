@@ -548,7 +548,6 @@ namespace Exiled.API.Features
                 "HCZ_Straight" => RoomType.HczStraight,
                 "HCZ_Straight_C" => RoomType.HczStraightC,
                 "HCZ_Straight_PipeRoom" => RoomType.HczStraightPipeRoom,
-                "HCZ_Straight Variant" => RoomType.HczStraightVariant,
                 "HCZ_ChkpA" => RoomType.HczElevatorA,
                 "HCZ_ChkpB" => RoomType.HczElevatorB,
                 "HCZ_ChkpC" => RoomType.HczElevatorC,

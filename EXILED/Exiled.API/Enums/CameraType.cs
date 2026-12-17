@@ -31,8 +31,7 @@ namespace Exiled.API.Enums
         EzCurve,
         EzHallway,
         EzThreeWay,
-        EzGateA,
-        EzGateB,
+        EzGateB = 7,
         EzIntercomBottom,
         EzIntercomHall,
         EzIntercomPanel,
@@ -80,8 +79,7 @@ namespace Exiled.API.Enums
         LczPtContChamber,
         LczPtHall,
         LczPtStairs,
-        Lcz914Airlock,
-        Lcz914ElevatorLower,
+        Lcz914ElevatorLower = 52,
         Lcz914ElevatorUpper,
         Lcz914Stairwell,
         Lcz914Hallway,
@@ -112,17 +110,8 @@ namespace Exiled.API.Enums
         LczTcHallway,
         LczTestChamber,
         #endregion
-        #region Surface
-        ExitPassage,
-        GateASurface,
-        GateBSurface,
-        MainStreet,
-        SurfaceAirlock,
-        SurfaceBridge,
-        TunnelEntrance,
-        #endregion
         #region new
-        Hcz173Outside,
+        Hcz173Outside = 89,
         Hcz173Stairs,
         Hcz173ContChamber,
         HczCurve,
@@ -157,12 +146,7 @@ namespace Exiled.API.Enums
         #region new
         HczDss12,
         EzGateAInterior,
-        EzGateAElevators,
-        EzGateBInterior,
-        EzGateBSide,
-        EzGateAStairwell,
-        EzGateAUpper,
-        HczLoadingBay,
+        HczLoadingBay = 123,
         HczLoadingBayRamp,
         HczLoadingBayStairwell,
         #endregion

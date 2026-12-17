@@ -41,7 +41,6 @@ namespace Exiled.API.Features
             ["EZ CURVE"] = CameraType.EzCurve,
             ["EZ HALLWAY"] = CameraType.EzHallway,
             ["EZ THREE-WAY"] = CameraType.EzThreeWay,
-            ["GATE A"] = CameraType.EzGateA,
             ["GATE B"] = CameraType.EzGateB,
             ["INTERCOM BOTTOM"] = CameraType.EzIntercomBottom,
             ["INTERCOM HALL"] = CameraType.EzIntercomHall,
@@ -94,7 +93,6 @@ namespace Exiled.API.Features
             ["PT STAIRS"] = CameraType.LczPtStairs,
             ["PT CONT CHAMBER"] = CameraType.LczPtContChamber,
 
-            ["914 AIRLOCK"] = CameraType.Lcz914Airlock,
             ["914 ELEVATOR LOWER"] = CameraType.Lcz914ElevatorLower,
             ["914 ELEVATOR UPPER"] = CameraType.Lcz914ElevatorUpper,
             ["914 STAIRWELL"] = CameraType.Lcz914Stairwell,
@@ -126,15 +124,6 @@ namespace Exiled.API.Features
             ["TC HALLWAY"] = CameraType.LczTcHallway,
             ["TEST CHAMBER"] = CameraType.LczTestChamber,
 
-            // Surface
-            ["EXIT PASSAGE"] = CameraType.ExitPassage,
-            ["GATE A SURFACE"] = CameraType.GateASurface,
-            ["GATE B SURFACE"] = CameraType.GateBSurface,
-            ["MAIN STREET"] = CameraType.MainStreet,
-            ["SURFACE AIRLOCK"] = CameraType.SurfaceAirlock,
-            ["SURFACE BRIDGE"] = CameraType.SurfaceBridge,
-            ["TUNNEL ENTRANCE"] = CameraType.TunnelEntrance,
-
             // new
             ["HCZ CURVE"] = CameraType.HczCurve,
             ["JUNK MAIN"] = CameraType.HczJunkMain,
@@ -157,11 +146,6 @@ namespace Exiled.API.Features
             ["HCZ SERVERS STAIRCASE"] = CameraType.HczServerStaircase,
             ["DSS-12"] = CameraType.HczDss12,
             ["GATE A INTERIOR"] = CameraType.EzGateAInterior,
-            ["GATE A ELEVATORS"] = CameraType.EzGateAElevators,
-            ["GATE B INTERIOR"] = CameraType.EzGateBInterior,
-            ["GATE B SIDE"] = CameraType.EzGateBSide,
-            ["GATE A STAIRWELL"] = CameraType.EzGateAStairwell,
-            ["GATE A UPPER"] = CameraType.EzGateAUpper,
 
             ["LOADING BAY"] = CameraType.HczLoadingBay,
             ["HCZ LOADING RAMP"] = CameraType.HczLoadingBayRamp,
