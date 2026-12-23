@@ -14,7 +14,7 @@ namespace Exiled.Events.EventArgs.Map
     /// <summary>
     /// Contains information about a requested change to one escape barrier arm.
     /// </summary>
-    public class ChangingEscapeBarrierEventArgs : IDeniableEvent
+    public class ChangingEscapeBarrierEventArgs : IEscapeBarrierEvent, IDeniableEvent
     {
         /// <summary>
         /// Initializes a new instance of the <see cref="ChangingEscapeBarrierEventArgs"/> class.
@@ -31,14 +31,10 @@ namespace Exiled.Events.EventArgs.Map
             IsAllowed = isAllowed;
         }
 
-        /// <summary>
-        /// Gets the barrier that owns the arm.
-        /// </summary>
-        public API.Features.EscapeBarrier Barrier => Arm.Barrier;
+        /// <inheritdoc/>
+        public EscapeBarrier Barrier => Arm.Barrier;
 
-        /// <summary>
-        /// Gets the arm whose target is about to change.
-        /// </summary>
+        /// <inheritdoc/>
         public EscapeBarrierArm Arm { get; }
 
         /// <summary>
@@ -46,9 +42,7 @@ namespace Exiled.Events.EventArgs.Map
         /// </summary>
         public bool IsOpening { get; set; }
 
-        /// <summary>
-        /// Gets the reason for the request.
-        /// </summary>
+        /// <inheritdoc/>
         public EscapeBarrierChangeReason Reason { get; }
 
         /// <summary>

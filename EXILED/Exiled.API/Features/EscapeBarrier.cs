@@ -9,6 +9,7 @@ namespace Exiled.API.Features
 {
     using System;
     using System.Collections.Generic;
+    using System.Linq;
 
     using Exiled.API.Interfaces;
 
@@ -19,27 +20,36 @@ namespace Exiled.API.Features
     /// <summary>
     /// A group of independently controlled barrier arms at the surface exit.
     /// </summary>
-    public sealed class EscapeBarrier : IWrapper<BaseEscapeBarrier>, IWorldSpace
+    public class EscapeBarrier : IWrapper<BaseEscapeBarrier>, IWorldSpace
     {
-        private static readonly Dictionary<BaseEscapeBarrier, EscapeBarrier> Wrappers = new();
+        /// <summary>
+        /// Maps each base-game barrier to its wrapper.
+        /// </summary>
+        internal static readonly Dictionary<BaseEscapeBarrier, EscapeBarrier> BaseEscapeBarrierToEscapeBarrier = new(new ComponentsEqualityComparer());
 
         private readonly EscapeBarrierArm[] arms;
 
-        private EscapeBarrier(BaseEscapeBarrier barrier)
+        /// <summary>
+        /// Initializes a new instance of the <see cref="EscapeBarrier"/> class.
+        /// </summary>
+        /// <param name="barrier">The base-game escape barrier.</param>
+        internal EscapeBarrier(BaseEscapeBarrier barrier)
         {
             Base = barrier;
+            BaseEscapeBarrierToEscapeBarrier.Add(barrier, this);
+
+            // EscapeBarrier does not declare its own OnDestroy.
+            barrier.destroyCancellationToken.Register(() => BaseEscapeBarrierToEscapeBarrier.Remove(barrier));
+
             arms = new EscapeBarrierArm[barrier._barriers.Length];
             for (int i = 0; i < arms.Length; i++)
                 arms[i] = new EscapeBarrierArm(this, i);
-
-            Wrappers.Add(barrier, this);
-            barrier.destroyCancellationToken.Register(() => Wrappers.Remove(barrier));
         }
 
         /// <summary>
         /// Gets all escape barriers on the map.
         /// </summary>
-        public static IReadOnlyCollection<EscapeBarrier> List => Wrappers.Values;
+        public static IReadOnlyCollection<EscapeBarrier> List => BaseEscapeBarrierToEscapeBarrier.Values;
 
         /// <inheritdoc/>
         public BaseEscapeBarrier Base { get; }
@@ -103,8 +113,31 @@ namespace Exiled.API.Features
             if (barrier == null)
                 return null;
 
-            return Wrappers.TryGetValue(barrier, out EscapeBarrier wrapper) ? wrapper : new EscapeBarrier(barrier);
+            return BaseEscapeBarrierToEscapeBarrier.TryGetValue(barrier, out EscapeBarrier wrapper) ? wrapper : new EscapeBarrier(barrier);
         }
+
+        /// <summary>
+        /// Gets the escape barriers matching a predicate.
+        /// </summary>
+        /// <param name="predicate">The condition each barrier must satisfy.</param>
+        /// <returns>The matching escape barriers.</returns>
+        public static IEnumerable<EscapeBarrier> Get(Func<EscapeBarrier, bool> predicate) => List.Where(predicate);
+
+        /// <summary>
+        /// Tries to get the wrapper for a base-game escape barrier.
+        /// </summary>
+        /// <param name="barrier">The base-game barrier.</param>
+        /// <param name="wrapper">The corresponding wrapper, or <see langword="null"/> if the barrier does not exist.</param>
+        /// <returns>Whether the barrier was found.</returns>
+        public static bool TryGet(BaseEscapeBarrier barrier, out EscapeBarrier wrapper) => (wrapper = Get(barrier)) is not null;
+
+        /// <summary>
+        /// Tries to get the escape barriers matching a predicate.
+        /// </summary>
+        /// <param name="predicate">The condition each barrier must satisfy.</param>
+        /// <param name="barriers">The matching escape barriers.</param>
+        /// <returns>Whether at least one barrier was found.</returns>
+        public static bool TryGet(Func<EscapeBarrier, bool> predicate, out IEnumerable<EscapeBarrier> barriers) => (barriers = Get(predicate)).Any();
 
         /// <summary>
         /// Opens and holds each arm unless its change is denied.
@@ -130,14 +163,20 @@ namespace Exiled.API.Features
         public void Reset() => IsLocked = false;
 
         /// <summary>
-        /// Applies the targets computed by the game's civilian and Chaos car checks.
+        /// Keeps locked arms and previously denied requests at their current targets.
         /// </summary>
         /// <param name="openMask">The arms requested to open.</param>
         /// <param name="civilianDetected">Whether a civilian triggered the barrier.</param>
-        internal void UpdateState(byte openMask, bool civilianDetected)
+        /// <returns>The mask for the game's normal comparison and sync.</returns>
+        internal byte GetOpenMask(byte openMask, bool civilianDetected)
         {
             foreach (EscapeBarrierArm arm in arms)
-                arm.UpdateState(openMask, civilianDetected);
+            {
+                if (!arm.CanChange((openMask & arm.Mask) != 0, civilianDetected))
+                    openMask = (byte)((openMask & ~arm.Mask) | (Base._barrierOpenBitmask & arm.Mask));
+            }
+
+            return openMask;
         }
     }
 }

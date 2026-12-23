@@ -7,8 +7,6 @@
 
 namespace Exiled.API.Features
 {
-    using System;
-
     using Exiled.API.Enums;
     using Exiled.API.Interfaces;
 
@@ -17,12 +15,8 @@ namespace Exiled.API.Features
     /// <summary>
     /// A single arm of an <see cref="EscapeBarrier"/>.
     /// </summary>
-    public sealed class EscapeBarrierArm : IPosition
+    public class EscapeBarrierArm : IWorldSpace
     {
-        private readonly int mask;
-        private EscapeBarrierChangeReason? deniedReason;
-        private bool changing;
-
         /// <summary>
         /// Initializes a new instance of the <see cref="EscapeBarrierArm"/> class.
         /// </summary>
@@ -32,7 +26,6 @@ namespace Exiled.API.Features
         {
             Barrier = barrier;
             Index = index;
-            mask = 1 << index;
         }
 
         /// <summary>
@@ -45,14 +38,22 @@ namespace Exiled.API.Features
         /// </summary>
         public int Index { get; }
 
+        /// <summary>
+        /// Gets the arm's transform.
+        /// </summary>
+        public Transform Transform => Barrier.Base._barriers[Index]._targetTransform;
+
         /// <inheritdoc/>
-        public Vector3 Position => Barrier.Base._barriers[Index]._targetTransform.position;
+        public Vector3 Position => Transform.position;
+
+        /// <inheritdoc/>
+        public Quaternion Rotation => Transform.rotation;
 
         /// <summary>
         /// Gets a value indicating whether the arm is targeting the open position.
         /// The arm may still be moving.
         /// </summary>
-        public bool IsOpen => (Barrier.Base._barrierOpenBitmask & mask) != 0;
+        public bool IsOpen => (Barrier.Base._barrierOpenBitmask & Mask) != 0;
 
         /// <summary>
         /// Gets or sets a value indicating whether the arm ignores automatic changes.
@@ -64,29 +65,39 @@ namespace Exiled.API.Features
             set
             {
                 field = value;
-                deniedReason = null;
+                DeniedReason = null;
             }
         }
 
         /// <summary>
-        /// Gets or sets the callback that checks whether a target change is allowed.
+        /// Gets the bit for this arm in the synchronized mask.
         /// </summary>
-        internal static Func<EscapeBarrierArm, bool, EscapeBarrierChangeReason, bool> Changing { get; set; }
+        internal int Mask => 1 << Index;
 
         /// <summary>
-        /// Gets or sets the callback invoked after the synchronized target changes.
+        /// Gets the reason for the pending change.
         /// </summary>
-        internal static Action<EscapeBarrierArm, bool, EscapeBarrierChangeReason> Changed { get; set; }
+        internal EscapeBarrierChangeReason Reason { get; private set; } = EscapeBarrierChangeReason.Plugin;
+
+        /// <summary>
+        /// Gets or sets the automatic request denied for this arm.
+        /// </summary>
+        internal EscapeBarrierChangeReason? DeniedReason { get; set; }
+
+        /// <summary>
+        /// Gets or sets a value indicating whether this arm is already raising a change event.
+        /// </summary>
+        internal bool IsChanging { get; set; }
 
         /// <summary>
         /// Opens the arm and holds it open until <see cref="Reset"/> or another manual change.
         /// </summary>
-        public void Open() => SetState(true, EscapeBarrierChangeReason.Plugin);
+        public void Open() => SetState(true);
 
         /// <summary>
         /// Closes the arm and holds it closed until <see cref="Reset"/> or another manual change.
         /// </summary>
-        public void Close() => SetState(false, EscapeBarrierChangeReason.Plugin);
+        public void Close() => SetState(false);
 
         /// <summary>
         /// Returns the arm to automatic control on the next physics update.
@@ -94,67 +105,52 @@ namespace Exiled.API.Features
         public void Reset() => IsLocked = false;
 
         /// <summary>
-        /// Processes an automatic request once per uninterrupted cause.
+        /// Checks whether the game's requested target can be applied.
         /// </summary>
-        /// <param name="openMask">The arms the game wants to open.</param>
+        /// <param name="open">Whether the game wants to open this arm.</param>
         /// <param name="civilianDetected">Whether a civilian triggered the barrier.</param>
-        internal void UpdateState(byte openMask, bool civilianDetected)
+        /// <returns>Whether the arm can change automatically.</returns>
+        internal bool CanChange(bool open, bool civilianDetected)
         {
-            if (IsLocked)
-                return;
+            if (IsLocked || open == IsOpen)
+            {
+                Reason = EscapeBarrierChangeReason.Plugin;
+                DeniedReason = null;
+                return !IsLocked;
+            }
 
-            bool open = (openMask & mask) != 0;
-            EscapeBarrierChangeReason reason = !open
+            Reason = !open
                 ? EscapeBarrierChangeReason.AutomaticClose
                 : civilianDetected ? EscapeBarrierChangeReason.Civilian : EscapeBarrierChangeReason.ChaosCar;
 
-            // The game recomputes the same request every physics tick, even after a denial.
-            if (deniedReason == reason)
-                return;
+            // The game repeats a request every physics tick until the target changes.
+            if (DeniedReason == Reason)
+                return false;
 
-            deniedReason = null;
-            SetState(open, reason);
+            DeniedReason = null;
+            return true;
         }
 
-        private void SetState(bool open, EscapeBarrierChangeReason reason)
+        private void SetState(bool open)
         {
-            if (changing)
+            if (IsChanging)
                 return;
 
-            bool manual = reason == EscapeBarrierChangeReason.Plugin;
+            bool wasLocked = IsLocked;
+            EscapeBarrierChangeReason? deniedReason = DeniedReason;
+            IsLocked = true;
+
             if (open == IsOpen)
-            {
-                if (manual)
-                    IsLocked = true;
-
                 return;
-            }
 
-            changing = true;
-            try
+            Reason = EscapeBarrierChangeReason.Plugin;
+            int current = Barrier.Base._barrierOpenBitmask;
+            Barrier.Base.Network_barrierOpenBitmask = (byte)(open ? current | Mask : current & ~Mask);
+
+            if (open != IsOpen)
             {
-                if (Changing?.Invoke(this, open, reason) == false)
-                {
-                    if (!manual)
-                        deniedReason = reason;
-
-                    return;
-                }
-
-                if (!manual && IsLocked)
-                    return;
-
-                if (manual)
-                    IsLocked = true;
-
-                // A handler may have changed another arm. Read the current mask after the callback.
-                int current = Barrier.Base._barrierOpenBitmask;
-                Barrier.Base.Network_barrierOpenBitmask = (byte)(open ? current | mask : current & ~mask);
-                Changed?.Invoke(this, open, reason);
-            }
-            finally
-            {
-                changing = false;
+                IsLocked = wasLocked;
+                DeniedReason = deniedReason;
             }
         }
     }
